@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>گالری آرشیو آنلاین</title>
+    <!-- JSZip is no longer needed -->
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --background-color: #f8f9fa;
+            --card-bg-color: #ffffff;
+            --text-color: #333;
+            --border-color: #dee2e6;
+            --shadow: 0 4px 8px rgba(0,0,0,0.1);
+            --error-color-light: #f8d7da;
+            --error-color-dark: #721c24;
+            --error-border-color: #f5c6cb;
+            --text-card-bg: #e9ecef;
+        }
+
+        @font-face {
+            font-family: 'Vazirmatn';
+            src: url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-Regular.woff2') format('woff2');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        body {
+            font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            direction: rtl;
+            text-align: right;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        #status {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: var(--card-bg-color);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            font-weight: bold;
+            color: var(--secondary-color);
+            text-align: center;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        #search-box {
+            flex-grow: 1;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid var(--border-color);
+            font-size: 1rem;
+            min-width: 200px;
+        }
+
+        .tabs { display: flex; }
+        .tab-button {
+            padding: 10px 20px;
+            border: 1px solid var(--border-color);
+            background-color: var(--card-bg-color);
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .tab-button:first-of-type { border-radius: 0 5px 5px 0; border-left: none; }
+        .tab-button:last-of-type { border-radius: 5px 0 0 5px; }
+        .tab-button.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+
+        .card {
+            background-color: var(--card-bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+        .card:hover { transform: translateY(-5px); }
+
+        .card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background-color: #eee;
+        }
+        
+        .card .text-content-wrapper {
+            height: 200px;
+            background-color: var(--text-card-bg);
+            padding: 15px;
+            overflow: auto;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card .text-content-wrapper pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+
+        .card-content {
+            padding: 15px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .card-content h3 { margin-top: 0; margin-bottom: 10px; color: var(--primary-color); }
+        .card-content p { margin: 5px 0; font-size: 0.9rem; }
+        .card-content strong { color: #555; }
+        .card-caption {
+            font-size: 0.8rem; color: var(--secondary-color); margin-top: 10px;
+            padding-top: 10px; border-top: 1px solid var(--border-color);
+            word-break: break-all; direction: ltr; text-align: left; line-height: 1.4;
+        }
+        
+        .card-error { background-color: var(--error-color-light); border-color: var(--error-border-color); }
+        .card-error .card-content h3 { color: var(--error-color-dark); }
+        .error-message { font-weight: bold; color: var(--error-color-dark); background-color: rgba(255, 255, 255, 0.5); padding: 8px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>گالری آرشیو آنلاین</h1>
+        <div id="status">در حال بارگذاری داده‌ها...</div>
+
+        <div id="main-content">
+            <div class="controls">
+                <div class="tabs">
+                    <button class="tab-button active" data-tab="sellers">فروشنده‌ها</button>
+                    <button class="tab-button" data-tab="buyers">خریدارها</button>
+                </div>
+                <input type="text" id="search-box" placeholder="جستجو در اسم ماشین، سال ساخت، نام و کپشن...">
+            </div>
+
+            <div id="sellers-panel" class="tab-panel active">
+                <div id="sellers-grid" class="grid-container"></div>
+            </div>
+            <div id="buyers-panel" class="tab-panel">
+                <div id="buyers-grid" class="grid-container"></div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // Global state variables
+    let allSellers = [];
+    let allBuyers = [];
+    let activeTab = 'sellers';
+
+    // DOM Elements
+    const statusDiv = document.getElementById('status');
+    const mainContent = document.getElementById('main-content');
+    const searchBox = document.getElementById('search-box');
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const sellersGrid = document.getElementById('sellers-grid');
+    const buyersGrid = document.getElementById('buyers-grid');
+
+    // NEW: Main function to load data from the server
+    async function loadInitialData() {
+        try {
+            const response = await fetch('./session.json');
+            if (!response.ok) {
+                throw new Error(`فایل session.json یافت نشد (کد خطا: ${response.status})`);
+            }
+            const jsonData = await response.json();
+
+            // Data is loaded directly, no zip processing needed
+            allSellers = jsonData.sellers || [];
+            allBuyers = jsonData.buyers || [];
+
+            statusDiv.textContent = `بارگذاری کامل شد. ${allSellers.length} فروشنده و ${allBuyers.length} خریدار یافت شد.`;
+            renderData();
+
+        } catch (error) {
+            statusDiv.textContent = `خطا در بارگذاری داده‌ها: ${error.message}`;
+            console.error(error);
+        }
+    }
+
+    function setupEventListeners() {
+        searchBox.addEventListener('input', renderData);
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                activeTab = button.dataset.tab;
+                updateActiveTab();
+                renderData();
+            });
+        });
+        // Run the main data loading function when the page is ready
+        window.addEventListener('DOMContentLoaded', loadInitialData);
+    }
+    
+    function updateActiveTab() {
+        tabButtons.forEach(button => {
+            button.classList.toggle('active', button.dataset.tab === activeTab);
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+            panel.classList.toggle('active', panel.id === `${activeTab}-panel`);
+        });
+    }
+
+    function renderData() {
+        const searchTerm = searchBox.value.toLowerCase().trim();
+        const sourceData = activeTab === 'sellers' ? allSellers : allBuyers;
+        const grid = activeTab === 'sellers' ? sellersGrid : buyersGrid;
+        
+        const filteredData = sourceData.filter(item => {
+            if (!searchTerm) return true;
+            const nameKey = activeTab === 'sellers' ? 'اسم_فروشنده' : 'اسم_مشتری';
+            const name = (item[nameKey] || '').toLowerCase();
+            const carName = (item['اسم_ماشین'] || '').toLowerCase();
+            const year = (item['سال_ساخت'] || '').toString();
+            const caption = (item['imageFileName'] || '').toLowerCase();
+            const errorMessage = (item['errorMessage'] || '').toLowerCase();
+
+            return name.includes(searchTerm) || carName.includes(searchTerm) || year.includes(searchTerm) || caption.includes(searchTerm) || errorMessage.includes(searchTerm);
+        });
+
+        grid.innerHTML = '';
+        if (filteredData.length === 0) {
+            grid.innerHTML = '<p>موردی یافت نشد.</p>';
+            return;
+        }
+        const fragment = document.createDocumentFragment();
+        filteredData.forEach(item => {
+            const card = createCard(item);
+            fragment.appendChild(card);
+        });
+        grid.appendChild(fragment);
+    }
+    
+    // NEW: Function to load text content for a card
+    async function loadTextContent(id, elementId) {
+        const textElement = document.getElementById(elementId);
+        try {
+            const response = await fetch(`./data/${id}`);
+            if (!response.ok) throw new Error('فایل متنی یافت نشد');
+            const text = await response.text();
+            textElement.textContent = text;
+        } catch (error) {
+            textElement.textContent = 'خطا در بارگذاری محتوای متنی.';
+        }
+    }
+
+    function createCard(item) {
+        const cardDiv = document.createElement('div');
+        cardDiv.className = 'card';
+        const isTextFile = item.imageFileName && item.imageFileName.toLowerCase().endsWith('.txt');
+
+        if (item.status === 'error') {
+            cardDiv.classList.add('card-error');
+            cardDiv.innerHTML = `
+                <div class="card-content">
+                    <h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-left: 5px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>خطا در پردازش</h3>
+                    <p class="error-message">${item.errorMessage || 'خطای نامشخص'}</p>
+                    <p class="card-caption" title="${item.imageFileName || ''}">${item.imageFileName || 'نام فایل موجود نیست'}</p>
+                    <p style="font-size: 0.75rem; color: #888; direction: ltr; text-align: left; margin-top: auto; padding-top:10px;">ID: ${item.id}</p>
+                </div>`;
+        } else {
+            const nameKey = activeTab === 'sellers' ? 'اسم_فروشنده' : 'اسم_مشتری';
+            const nameLabel = activeTab === 'sellers' ? 'فروشنده' : 'مشتری';
+            const textElementId = `text-content-${item.id}`;
+            
+            // Generate media part based on file type
+            const mediaPart = isTextFile
+                ? `<div class="text-content-wrapper"><pre id="${textElementId}">در حال بارگذاری متن...</pre></div>`
+                : `<img src="./data/${item.id}" alt="${item['اسم_ماشین'] || 'تصویر'}" onerror="this.style.display='none'">`;
+
+            cardDiv.innerHTML = `
+                ${mediaPart}
+                <div class="card-content">
+                    <h3>${item['اسم_ماشین'] || 'بدون نام'}</h3>
+                    <p><strong>سال ساخت:</strong> ${item['سال_ساخت'] || 'نامشخص'}</p>
+                    <p><strong>${nameLabel}:</strong> ${item[nameKey] || 'نامشخص'}</p>
+                    <div style="margin-top: auto;">
+                        <p class="card-caption" title="${item.imageFileName || ''}">${item.imageFileName || 'بدون کپشن'}</p>
+                        <p style="font-size: 0.75rem; color: #888; direction: ltr; text-align: left;">ID: ${item.id}</p>
+                    </div>
+                </div>`;
+            
+            // If it's a text file, trigger the async load
+            if (isTextFile) {
+                loadTextContent(item.id, textElementId);
+            }
+        }
+        return cardDiv;
+    }
+
+    // Initialize the application
+    setupEventListeners();
+</script>
+</body>
+</html>
